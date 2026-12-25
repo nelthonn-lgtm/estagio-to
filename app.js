@@ -78,7 +78,7 @@ function recalcularCronograma() {
   S.tarefas = [...novas, ...S.tarefas.filter(t => t.grupo !== 'Cronograma' && t.grupo !== 'Semanal')];
 }
 function novoEstado() {
-  return { v: 2, cfg: { nome: '', matricula: '', supervisora: '', crefito: '', local: 'CER III Caicó', cargaTotal: '', inicio: INICIO_PADRAO, fim: FIM_PADRAO, horario: '' }, entradas: [], usuarios: [], tarefas: tarefasPadrao(), semanas: {}, notas: [], pin: null, criado: Date.now() };
+  return { v: 3, cfg: { nome: '', matricula: '', supervisora: '', crefito: '', local: 'CER III Caicó', cargaTotal: '', inicio: INICIO_PADRAO, fim: FIM_PADRAO, horario: '', diasSemana: '2', horasDia: '5' }, entradas: [], usuarios: [], tarefas: tarefasPadrao(), semanas: {}, notas: [], pin: null, criado: Date.now() };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || novoEstado(); } catch { S = novoEstado(); }
@@ -88,6 +88,12 @@ if ((S.v || 1) < 2) {
   if (S.cfg.fim === '2027-02-26') S.cfg.fim = FIM_PADRAO;
   recalcularCronograma(); S.v = 2;
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+}
+/* Migração v2 → v3: ritmo semanal (dias de campo e horas por dia) */
+if (S.v < 3) {
+  if (S.cfg.diasSemana == null) S.cfg.diasSemana = '2';
+  if (S.cfg.horasDia == null) S.cfg.horasDia = '5';
+  S.v = 3; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
 }
 function salvar() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Não consegui salvar: memória cheia?'); } }
 
@@ -135,8 +141,24 @@ function checarSigilo(txt) {
 }
 
 /* ---------- cálculos ---------- */
-const totalHoras = () => S.entradas.reduce((s, e) => s + (e.horas || 0), 0);
-function horasSemana(segunda) { return S.entradas.filter(e => semanaDe(e.data) === segunda).reduce((s, e) => s + (e.horas || 0), 0); }
+const contaHora = e => e.tipo !== 'doc';
+const totalHoras = () => S.entradas.filter(contaHora).reduce((s, e) => s + (e.horas || 0), 0);
+const num = x => parseFloat(String(x ?? '').replace(',', '.')) || 0;
+const APOLICE_ATE = '2027-05-12';
+/* Previsão de término pelas horas que faltam e pelo ritmo semanal */
+function previsao(cfg = S.cfg) {
+  const ritmo = num(cfg.diasSemana) * num(cfg.horasDia), meta = num(cfg.cargaTotal);
+  if (!ritmo || !meta) return { ritmo, meta };
+  const feitas = totalHoras(), resta = Math.max(0, meta - feitas);
+  const sem0 = semanaDe(maxData(hoje(), cfg.inicio || INICIO_PADRAO));
+  const semanas = Math.ceil(resta / ritmo);
+  let fimPrev = semanas ? sextaDe(somaDias(sem0, (semanas - 1) * 7)) : hoje();
+  let carnaval = false;
+  if (semanas && sem0 <= '2027-02-08' && fimPrev >= '2027-02-08') { fimPrev = somaDias(fimPrev, 7); carnaval = true; }
+  return { ritmo, meta, feitas, resta, semanas: semanas + (carnaval ? 1 : 0), fimPrev, carnaval, passaApolice: fimPrev > APOLICE_ATE };
+}
+const ritmoTxt = c => `${num(c.diasSemana)} dia(s) × ${fmtH(num(c.horasDia))} = ${fmtH(num(c.diasSemana) * num(c.horasDia))}/semana`;
+function horasSemana(segunda) { return S.entradas.filter(e => contaHora(e) && semanaDe(e.data) === segunda).reduce((s, e) => s + (e.horas || 0), 0); }
 const entradasOrd = () => [...S.entradas].sort((a, b) => (b.data + b.inicio).localeCompare(a.data + a.inicio));
 const usuario = id => S.usuarios.find(u => u.id === id);
 function proximoCodigo() {
@@ -187,6 +209,7 @@ rotas.inicio = v => {
     <div class="row between"><div><div class="big-n">${fmtH(tot)}</div><div class="small muted">${meta ? `de ${fmtH(meta)} previstas` : 'carga total a definir com o CER/AVA'}</div></div>
     <div style="text-align:right"><div><b>${fmtH(hs)}</b> nesta semana</div><div class="small muted">teto legal: 30 h/sem · 6 h/dia</div></div></div>
     ${meta ? `<div class="bar"><i style="width:${Math.min(100, tot / meta * 100)}%"></i></div>` : ''}
+    ${(() => { const pv = previsao(); if (!pv.ritmo) return ''; if (!pv.meta) return `<p class="small">Ritmo: ${ritmoTxt(c)}. Informe a carga total em <a href="#config">Meus dados</a> para ver a previsão de término.</p>`; return `<p class="small">Ritmo: ${ritmoTxt(c)} → faltam ${fmtH(pv.resta)}, término previsto em <b>${dBR(pv.fimPrev)}</b>${pv.carnaval ? ' (já contando a semana do Carnaval)' : ''}.</p>${pv.fimPrev > c.fim ? `<div class="alert">Nesse ritmo, as horas terminam depois do fim do campo cadastrado (${dBR(c.fim)}). Ajuste em <a href="#config">Meus dados</a>.</div>` : ''}${pv.passaApolice ? `<div class="alert">O término previsto passa da vigência do seguro (apólice até 12/05/2027). Converse com a coordenação.</div>` : ''}`; })()}
     ${hs > 30 ? '<div class="alert">Acima de 30 h nesta semana: a Lei 11.788/2008 (art. 10, II) limita o estágio a 30 h semanais, salvo previsão do projeto pedagógico.</div>' : ''}
     ${semVal ? `<p class="small">⏳ ${semVal} entrada(s) aguardando visto da supervisora.</p>` : ''}
   </div>
@@ -226,7 +249,7 @@ rotas.diario = v => {
     <ul class="list">${es.map(e => `<li><a class="item" href="#entrada/${e.id}"><div class="row between gap"><b>${diaSem(e.data)} ${dBR(e.data)}</b><span class="small">${esc(e.inicio)}–${esc(e.fim)} · ${fmtH(e.horas)}</span></div>
       <div class="small muted">${esc((e.modalidades || []).join(', '))}${e.atividades?.length ? ' · ' + esc(e.atividades.join(', ')) : ''}</div>
       <div class="small">${esc((e.tarefa || e.observei || '').slice(0, 110))}</div>
-      <div>${e.validado ? '<span class="pill ok">✓ visto</span>' : '<span class="pill warn">sem visto</span>'}${(e.usuarios || []).map(id => usuario(id) ? `<span class="pill">${esc(usuario(id).codigo)}</span>` : '').join('')}</div></a></li>`).join('')}</ul>
+      <div>${e.tipo === 'doc' ? '<span class="pill">📎 documentação</span>' : ''}${e.validado ? '<span class="pill ok">✓ visto</span>' : '<span class="pill warn">sem visto</span>'}${(e.usuarios || []).map(id => usuario(id) ? `<span class="pill">${esc(usuario(id).codigo)}</span>` : '').join('')}</div></a></li>`).join('')}</ul>
     <a class="btn ${fech ? 'ghost' : ''} sm" href="#semana/${s}">${fech ? '✓ Fechamento da semana' : 'Fazer fechamento da semana (5 linhas)'}</a></div>`;
   }).join('') || '<div class="card muted">Nenhuma entrada ainda. Toque em “+ Nova” no seu primeiro dia de campo.</div>'}`;
 };
@@ -239,6 +262,7 @@ rotas.entrada = (v, id) => {
   const notas = S.notas.filter(n => n.data === e.data);
   v.innerHTML = `<div class="top"><a class="back" href="#diario">‹</a><h1>${nova ? 'Novo registro' : 'Registro de ' + dBR(e.data)}</h1></div>
   <div class="card">
+    <label>Tipo de dia</label><select id="f-tipo"><option value="campo" ${e.tipo !== 'doc' ? 'selected' : ''}>Campo no CER (conta horas)</option><option value="doc" ${e.tipo === 'doc' ? 'selected' : ''}>Documentação e fichamento (não conta horas)</option></select>
     <div class="grid3"><div><label>Data</label><input type="date" id="f-data" value="${esc(e.data)}"></div><div><label>Início</label><input type="time" id="f-ini" value="${esc(e.inicio)}"></div><div><label>Fim</label><input type="time" id="f-fim" value="${esc(e.fim)}"></div></div>
     <p class="small" id="f-h"></p>
     <label>Modalidade</label>${chips('mod', MODALIDADES, e.modalidades)}
@@ -258,8 +282,8 @@ rotas.entrada = (v, id) => {
   <div class="col gap"><button class="btn big" id="f-salvar">Salvar registro</button>
   ${nova ? '' : '<button class="btn danger sm" id="f-del">Excluir este registro</button>'}</div>`;
   ligarChips(v);
-  const atualizaH = () => { const h = horasEntre($('#f-ini').value, $('#f-fim').value); $('#f-h').innerHTML = h ? `Duração: <b>${fmtH(h)}</b>${h > 6 ? ' <span class="pill bad">acima de 6 h/dia (Lei 11.788/2008)</span>' : ''}` : ''; };
-  ['#f-ini', '#f-fim'].forEach(s => $(s).addEventListener('input', atualizaH)); atualizaH();
+  const atualizaH = () => { const h = horasEntre($('#f-ini').value, $('#f-fim').value), doc = $('#f-tipo').value === 'doc'; $('#f-h').innerHTML = h ? `Duração: <b>${fmtH(h)}</b>${doc ? ' <span class="pill">não entra na frequência</span>' : h > 6 ? ' <span class="pill bad">acima de 6 h/dia (Lei 11.788/2008)</span>' : ''}` : ''; };
+  ['#f-ini', '#f-fim', '#f-tipo'].forEach(s => $(s).addEventListener('input', atualizaH)); $('#f-tipo').addEventListener('change', atualizaH); atualizaH();
   const verif = () => { if (!$('#f-av') || !$('#f-tarefa')) return []; const txt = $$('[data-campo]').map(t => t.value).join('\n') + '\n' + $('#f-tarefa').value; const a = checarSigilo(txt); $('#f-av').innerHTML = a.length ? `<div class="alert">⚠️ Sigilo — confira: ${a.join('; ')}. Use apenas códigos.</div>` : ''; return a; };
   v.oninput = e2 => { if (e2.target.matches('textarea,#f-tarefa')) verif(); };
   verif();
@@ -267,9 +291,9 @@ rotas.entrada = (v, id) => {
   if ($('#f-imp')) $('#f-imp').onclick = () => { const ta = $('#f-observei'); ta.value = (ta.value ? ta.value + '\n' : '') + notas.map(n => `${n.hora} ${n.usuario && usuario(n.usuario) ? usuario(n.usuario).codigo + ': ' : ''}${n.texto}`).join('\n'); verif(); toast('Copiado. Revise e complete.'); };
   $('#f-salvar').onclick = () => {
     const data = $('#f-data').value; if (!data) return toast('Informe a data.');
-    Object.assign(e, { data, inicio: $('#f-ini').value, fim: $('#f-fim').value, horas: horasEntre($('#f-ini').value, $('#f-fim').value), modalidades: lerChips(v, 'mod'), atividades: lerChips(v, 'atv'), usuarios: lerChips(v, 'usr').map(c => S.usuarios.find(u => u.codigo === c)?.id).filter(Boolean), tarefa: $('#f-tarefa').value.trim(), validado: $('#f-val').checked, dataVisto: $('#f-dv').value });
+    Object.assign(e, { tipo: $('#f-tipo').value, data, inicio: $('#f-ini').value, fim: $('#f-fim').value, horas: horasEntre($('#f-ini').value, $('#f-fim').value), modalidades: lerChips(v, 'mod'), atividades: lerChips(v, 'atv'), usuarios: lerChips(v, 'usr').map(c => S.usuarios.find(u => u.codigo === c)?.id).filter(Boolean), tarefa: $('#f-tarefa').value.trim(), validado: $('#f-val').checked, dataVisto: $('#f-dv').value });
     CAMPOS_DIARIO.forEach(([k]) => e[k] = $('#f-' + k).value.trim());
-    if (!e.horas) toast('Atenção: sem horário de início e fim, as horas ficam zeradas.');
+    if (!e.horas && e.tipo !== 'doc') toast('Atenção: sem horário de início e fim, as horas ficam zeradas.');
     if (nova) S.entradas.push(e);
     S.notas.filter(n => n.data === data).forEach(n => n.usada = true);
     salvar(); toast('Registro salvo.'); ir('#diario');
@@ -379,9 +403,24 @@ rotas.config = v => {
   ${campo('supervisora', 'Supervisora de campo', 'text', 'informar após a visita ao CER')}${campo('crefito', 'CREFITO da supervisora')}
   <div class="grid2">${campo('inicio', 'Início do campo', 'date')}${campo('fim', 'Fim do campo', 'date')}</div>
   ${campo('cargaTotal', 'Carga horária total (h)', 'text', 'confirmar no AVA / Plano Geral')}
-  ${campo('horario', 'Horário habitual', 'text', 'ex.: 07:00 às 13:00')}
-  <p class="small muted">O horário habitual preenche início e fim de cada novo registro.</p></div>
+  <div class="grid2"><div><label>Dias de campo por semana</label><select id="c-diasSemana">${[1, 2, 3, 4, 5].map(n => `<option ${String(n) === String(c.diasSemana) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>${campo('horasDia', 'Horas por dia de campo', 'text', 'ex.: 5')}</div>
+  <div id="c-prev"></div>
+  ${campo('horario', 'Horário habitual', 'text', 'ex.: 07:00 às 12:00')}
+  <p class="small muted">O horário habitual preenche início e fim de cada novo registro. Dia só de documentação e fichamento: registre como “Documentação” — ele fica no diário, mas não entra nas horas nem na frequência (confirme com a coordenação se ele pode contar).</p></div>
   <button class="btn big" id="c-s">Salvar</button>`;
+  const mostraPrev = () => {
+    const tmp = { ...c, inicio: $('#c-inicio').value, cargaTotal: $('#c-cargaTotal').value, diasSemana: $('#c-diasSemana').value, horasDia: $('#c-horasDia').value };
+    const pv = previsao(tmp);
+    const html = !pv.ritmo ? '' : !pv.meta ? `<p class="small">Ritmo: ${ritmoTxt(tmp)}. Informe a carga total para ver a previsão.</p>` :
+      `<div class="card" style="margin-top:10px;background:var(--bg)"><b>Previsão:</b> ${ritmoTxt(tmp)} → ${pv.semanas} semana(s), término por volta de <b>${dBR(pv.fimPrev)}</b>${pv.carnaval ? ' (com a semana do Carnaval)' : ''}.
+      ${pv.passaApolice ? '<div class="alert">Passa da vigência do seguro (12/05/2027).</div>' : ''}
+      <button class="btn sm ghost" id="c-usar" style="margin-top:6px">Usar ${dBR(pv.fimPrev)} como fim do campo</button></div>`;
+    if ($('#c-prev').dataset.h === html) return;
+    $('#c-prev').innerHTML = html; $('#c-prev').dataset.h = html;
+    const b = $('#c-usar'); if (b) b.onclick = () => { $('#c-fim').value = pv.fimPrev; toast('Fim do campo ajustado. Toque em Salvar.'); };
+  };
+  ['#c-inicio', '#c-cargaTotal', '#c-diasSemana', '#c-horasDia'].forEach(sel => { $(sel).addEventListener('input', mostraPrev); $(sel).addEventListener('change', mostraPrev); });
+  mostraPrev();
   $('#c-s').onclick = async () => {
     const antes = c.inicio + '|' + c.fim;
     Object.keys(c).forEach(k => { const el = $('#c-' + k); if (el) c[k] = el.value.trim(); });
@@ -393,7 +432,7 @@ rotas.config = v => {
 };
 
 rotas.frequencia = v => {
-  const ents = [...S.entradas].sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
+  const ents = S.entradas.filter(contaHora).sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
   const tot = totalHoras(), c = S.cfg;
   v.innerHTML = `<div class="top noprint"><a class="back" href="#mais">‹</a><h1>Frequência</h1></div>
   <div class="card"><h2>Formulário 1 — controle de frequência</h2>
@@ -420,7 +459,7 @@ function montarRelatorio(caso) {
   const sec = [];
   sec.push(['1. Capa', `UNIFAVENI — Terapia Ocupacional — Estágio Supervisionado II\n${c.nome || '[nome]'} · matrícula ${c.matricula || '[matrícula]'}\nSupervisora de campo: ${c.supervisora || '[nome]'} ${c.crefito ? '(CREFITO ' + c.crefito + ')' : ''}\nLocal: ${c.local} · Período: ${ents.length ? dBR(ents[0].data) + ' a ' + dBR(ents[ents.length - 1].data) : '[período]'}`]);
   sec.push(['2. Apresentação do campo', `[Descreva com suas palavras] O CER III de Caicó, serviço de reabilitação da Rede de Cuidados à Pessoa com Deficiência (Portaria GM/MS 1.526/2023), nas modalidades física, intelectual e auditiva. Equipe, fluxo de acolhimento, referência e contrarreferência.\nModalidades em que atuei: ${mods || '—'}.`]);
-  sec.push(['3. Atividades desenvolvidas', `Foram ${ents.length} dias de campo, ${fmtH(totalHoras())} no total. Atividades: ${atvs || '—'}.\n` + ents.map(e => `• ${dBR(e.data)}: ${e.tarefa || (e.atividades || []).join(', ')}`).join('\n')]);
+  sec.push(['3. Atividades desenvolvidas', `Foram ${ents.filter(contaHora).length} dias de campo, ${fmtH(totalHoras())} no total. Atividades: ${atvs || '—'}.\n` + ents.map(e => `• ${dBR(e.data)}: ${e.tarefa || (e.atividades || []).join(', ')}`).join('\n')]);
   sec.push(['4. Raciocínio terapêutico-ocupacional', u ? `${u.codigo} (${[u.faixa, u.modalidade].filter(Boolean).join(', ')}). ${u.condicao}\nPerfil ocupacional: ${u.perfil || '—'}\nObjetivos: ${u.objetivos || '—'}\nPlano: ${u.plano || '—'}\nEvoluções:\n${(u.evolucoes || []).sort((a, b) => a.data.localeCompare(b.data)).map(e => `• ${dBR(e.data)}: ${e.texto}`).join('\n') || '—'}\n[Percorra: perfil → análise do desempenho → objetivos → plano → intervenção → reavaliação (AOTA), usando a CIF para funcionalidade e fatores ambientais.]` : '[Escolha um usuário acima para trazer o estudo de caso.]']);
   sec.push(['5. Ética e registro', junta('etica').map(t => '• ' + t).join('\n') || '[Sigilo, limites do estagiário, registro em prontuário e visto da supervisora.]']);
   sec.push(['6. Relação com o curso', junta('curso').map(t => '• ' + t).join('\n') || '[Dois ou três conteúdos do 6º período que sustentaram a prática.]']);
@@ -522,7 +561,7 @@ rotas.sobre = v => {
   <div class="card small"><p><b>Estágio TO</b> — diário de estágio supervisionado de Terapia Ocupacional, montado para o CER III de Caicó.</p>
   <p>🔒 <b>Privacidade:</b> nenhum dado sai do aparelho. Não há conta, servidor nem envio pela internet. O app avisa quando o texto parece ter nome, CPF, telefone, endereço ou data de nascimento, mas a responsabilidade pelo sigilo é sua: use só códigos.</p>
   <p>Funciona sem internet depois de aberto uma vez. Para instalar: no Chrome, menu ⋮ › “Adicionar à tela inicial”.</p>
-  <p class="muted">Versão 2</p></div>`;
+  <p class="muted">Versão 3</p></div>`;
 };
 
 /* ---------- início ---------- */
