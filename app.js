@@ -34,34 +34,61 @@ const CAMPOS_DIARIO = [
 ];
 const SEMANA_CAMPOS = [['aprendi', 'O que aprendi'], ['surpreendeu', 'O que me surpreendeu'], ['raciocinio', 'Uma situação em que usei avaliação → objetivos → plano → intervenção → reavaliação'], ['etica', 'Uma dúvida ética'], ['proxima', 'O que levo para a próxima semana']];
 
-function tarefasPadrao() {
+const INICIO_PADRAO = '2027-02-01', FIM_PADRAO = '2027-03-12';
+const somaDias = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const sextaDe = iso => somaDias(semanaDe(iso), 4);
+const maxData = (...ds) => ds.filter(Boolean).sort().pop();
+/* Cronograma calculado a partir do início e do fim do campo */
+function cronograma(inicio = INICIO_PADRAO, fim = FIM_PADRAO) {
   const t = (data, titulo, grupo = 'Cronograma', obs = '') => ({ id: uid(), data, titulo, grupo, obs, feito: false });
+  const hj = hoje();
+  const visita = maxData(hj, somaDias(semanaDe(inicio), -10)); // sexta de duas semanas antes
+  const assin = maxData(hj, somaDias(semanaDe(inicio), -3));   // sexta anterior ao início
   const L = [
-    t('2026-12-30', 'Conferir no AVA: prazo do PDF único, carga horária do Estágio II e regras do relatório'),
-    t('2026-12-30', 'Enviar a mensagem ao setor de Convênio e à direção do CER III (rascunho no Drive, 17/11)'),
-    t('2027-01-08', 'Visita ao CER III: representante legal, supervisora (nome e CREFITO), dias, horários e carga horária'),
-    t('2027-01-08', 'Preencher Plano Geral, Carta de Aceite e Ficha Cadastral com os dados da visita'),
-    t('2027-01-15', 'Colher assinaturas: Convênio, Compromisso, Plano Geral, Ficha e Carta de Aceite'),
-    t('2027-01-15', 'Entregar cópia dos termos assinados ao setor de Convênio'),
-    t('2027-01-18', 'Início do campo — só com o Termo de Compromisso assinado'),
+    t(maxData(hj, '2026-12-30'), 'Conferir no AVA: prazo do PDF único, carga horária do Estágio II e regras do relatório'),
+    t(maxData(hj, '2026-12-30'), 'Enviar a mensagem ao setor de Convênio e à direção do CER III (rascunho no Drive, 17/11)'),
+    t(visita, 'Visita ao CER III: representante legal, supervisora (nome e CREFITO), dias, horários e carga horária'),
+    t(visita, 'Preencher Plano Geral, Carta de Aceite e Ficha Cadastral com os dados da visita'),
+    t(assin, 'Colher assinaturas: Convênio, Compromisso, Plano Geral, Ficha e Carta de Aceite'),
+    t(assin, 'Entregar cópia dos termos assinados ao setor de Convênio'),
+    t(inicio, 'Início do campo — só com o Termo de Compromisso assinado'),
   ];
-  for (const f of ['2027-01-22', '2027-01-29', '2027-02-05', '2027-02-12', '2027-02-19', '2027-02-26'])
+  if (inicio <= '2027-02-10' && fim >= '2027-02-08') L.push(t('2027-02-05', 'Carnaval (08 a 10/02): confirmar com o CER se haverá atendimento e repor as horas, se preciso'));
+  for (let f = sextaDe(inicio); f <= sextaDe(fim); f = somaDias(f, 7))
     L.push(t(f, 'Rubrica da semana no Formulário 1 + fechamento da semana no app', 'Semanal'));
+  const pdf = somaDias(fim, 16);
   L.push(
-    t('2027-02-26', 'Supervisora preenche o Formulário 02 (notas 1 e 2)'),
-    t('2027-03-07', 'Relatório final: rascunho e revisão'),
-    t('2027-03-14', 'Formulário 3, montagem e envio do PDF único (meta)'),
-    t('2027-03-31', 'Limite seguro para correção ou reenvio'),
+    t(fim, 'Supervisora preenche o Formulário 02 (notas 1 e 2)'),
+    t(somaDias(fim, 9), 'Relatório final: rascunho e revisão'),
+    t(pdf, 'Formulário 3, montagem e envio do PDF único (meta)'),
+    t(maxData('2027-03-31', somaDias(pdf, 7)), 'Limite seguro para correção ou reenvio — confirmar no AVA'),
   );
-  const pdf = ['Termo de Convênio — assinado pela ABEU e pelo concedente, com carimbo', 'Termo de Compromisso — três assinaturas; período igual ao do Plano Geral', 'Ficha Cadastral — responsável técnico preenchido', 'Apólice — vigência cobre todo o campo (até 12/05/2027)', 'Plano Geral — supervisor completo, carga horária, assinaturas', 'Carta de Aceite do supervisor — CREFITO e assinatura legíveis', 'Carta de Apresentação — data e assinatura', 'Formulário 1 (frequência) — todas as linhas rubricadas; total = carga do plano', 'Formulário 02 (notas 1 e 2) — datas, assinatura e carimbo do supervisor', 'Formulário 3 (ficha final) — períodos e horas batem com o Formulário 1', 'Relatório final — formato do AVA; nenhum dado que identifique usuários', 'Conferência final — um único PDF legível, na ordem, tamanho aceito, sem nomes nem rostos'];
-  pdf.forEach((p, i) => L.push(t('', `${i + 1}. ${p}`, 'PDF único')));
   return L;
 }
+function checklistPDF() {
+  const pdf = ['Termo de Convênio — assinado pela ABEU e pelo concedente, com carimbo', 'Termo de Compromisso — três assinaturas; período igual ao do Plano Geral', 'Ficha Cadastral — responsável técnico preenchido', 'Apólice — vigência cobre todo o campo (até 12/05/2027)', 'Plano Geral — supervisor completo, carga horária, assinaturas', 'Carta de Aceite do supervisor — CREFITO e assinatura legíveis', 'Carta de Apresentação — data e assinatura', 'Formulário 1 (frequência) — todas as linhas rubricadas; total = carga do plano', 'Formulário 02 (notas 1 e 2) — datas, assinatura e carimbo do supervisor', 'Formulário 3 (ficha final) — períodos e horas batem com o Formulário 1', 'Relatório final — formato do AVA; nenhum dado que identifique usuários', 'Conferência final — um único PDF legível, na ordem, tamanho aceito, sem nomes nem rostos'];
+  return pdf.map((p, i) => ({ id: uid(), data: '', titulo: `${i + 1}. ${p}`, grupo: 'PDF único', obs: '', feito: false }));
+}
+function tarefasPadrao() { return [...cronograma(), ...checklistPDF()]; }
+/* Troca só as tarefas automáticas (Cronograma e Semanal), mantendo o que já foi marcado como feito e as tarefas próprias */
+function recalcularCronograma() {
+  const feitos = new Set(S.tarefas.filter(t => t.feito && (t.grupo === 'Cronograma' || t.grupo === 'Semanal')).map(t => t.titulo + '|' + t.grupo));
+  const novas = cronograma(S.cfg.inicio || INICIO_PADRAO, S.cfg.fim || FIM_PADRAO);
+  novas.forEach(t => { if (t.grupo === 'Cronograma' && feitos.has(t.titulo + '|' + t.grupo)) t.feito = true; });
+  S.tarefas = [...novas, ...S.tarefas.filter(t => t.grupo !== 'Cronograma' && t.grupo !== 'Semanal')];
+}
 function novoEstado() {
-  return { v: 1, cfg: { nome: '', matricula: '', supervisora: '', crefito: '', local: 'CER III Caicó', cargaTotal: '', inicio: '2027-01-18', fim: '2027-02-26', horario: '' }, entradas: [], usuarios: [], tarefas: tarefasPadrao(), semanas: {}, notas: [], pin: null, criado: Date.now() };
+  return { v: 2, cfg: { nome: '', matricula: '', supervisora: '', crefito: '', local: 'CER III Caicó', cargaTotal: '', inicio: INICIO_PADRAO, fim: FIM_PADRAO, horario: '' }, entradas: [], usuarios: [], tarefas: tarefasPadrao(), semanas: {}, notas: [], pin: null, criado: Date.now() };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || novoEstado(); } catch { S = novoEstado(); }
+/* Migração v1 → v2: estágio passou a começar em fevereiro */
+if ((S.v || 1) < 2) {
+  if (S.cfg.inicio === '2027-01-18') S.cfg.inicio = INICIO_PADRAO;
+  if (S.cfg.fim === '2027-02-26') S.cfg.fim = FIM_PADRAO;
+  recalcularCronograma(); S.v = 2;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+}
 function salvar() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Não consegui salvar: memória cheia?'); } }
 
 /* ---------- utilidades de UI ---------- */
@@ -318,7 +345,7 @@ rotas.prazos = v => {
   const grupos = ['Cronograma', 'Semanal', 'PDF único', 'Minhas'];
   const feitos = S.tarefas.filter(t => t.feito).length;
   v.innerHTML = `<div class="row between"><h1>Prazos e checklist</h1><button class="btn sm" id="t-n">+ Tarefa</button></div>
-  <p class="small muted">${feitos} de ${S.tarefas.length} concluídas. Datas do cronograma janeiro–março/2027; ajuste conforme o AVA e o CER.</p>
+  <p class="small muted">${feitos} de ${S.tarefas.length} concluídas. Cronograma calculado pelo período do campo (${dBR(S.cfg.inicio)} a ${dBR(S.cfg.fim)}); para mudar, edite as datas em Mais › Meus dados.</p>
   ${grupos.map(g => { const ts = S.tarefas.filter(t => (t.grupo || 'Minhas') === g).sort((a, b) => (a.data || '9').localeCompare(b.data || '9')); if (!ts.length) return ''; return `<div class="card"><h3>${g}</h3><ul class="list">${ts.map(t => { const d = t.data ? diasAte(t.data) : null; return `<li><label class="check" style="margin:0"><input type="checkbox" data-t="${t.id}" ${t.feito ? 'checked' : ''}><span style="${t.feito ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(t.titulo)}</span></label><div class="row between small"><span>${t.data ? `<span class="pill ${!t.feito && d < 0 ? 'bad' : !t.feito && d <= 3 ? 'warn' : ''}">${dBR(t.data)}</span>` : ''}${t.obs ? `<span class="muted">${esc(t.obs)}</span>` : ''}</span><a href="#" data-ed="${t.id}">editar</a></div></li>`; }).join('')}</ul></div>`; }).join('')}`;
   $$('[data-t]').forEach(c => c.onchange = () => { const t = S.tarefas.find(x => x.id === c.dataset.t); t.feito = c.checked; salvar(); render(); });
   const edit = t => {
@@ -355,7 +382,14 @@ rotas.config = v => {
   ${campo('horario', 'Horário habitual', 'text', 'ex.: 07:00 às 13:00')}
   <p class="small muted">O horário habitual preenche início e fim de cada novo registro.</p></div>
   <button class="btn big" id="c-s">Salvar</button>`;
-  $('#c-s').onclick = () => { Object.keys(c).forEach(k => { const el = $('#c-' + k); if (el) c[k] = el.value.trim(); }); salvar(); toast('Dados salvos.'); ir('#inicio'); };
+  $('#c-s').onclick = async () => {
+    const antes = c.inicio + '|' + c.fim;
+    Object.keys(c).forEach(k => { const el = $('#c-' + k); if (el) c[k] = el.value.trim(); });
+    if (c.inicio && c.fim && c.fim < c.inicio) return toast('O fim do campo não pode ser antes do início.');
+    salvar();
+    if (c.inicio && c.fim && antes !== c.inicio + '|' + c.fim && await confirmar(`O período mudou para ${dBR(c.inicio)} a ${dBR(c.fim)}. Recalcular as datas do cronograma? Suas tarefas próprias e o checklist do PDF não mudam.`, 'Recalcular')) { recalcularCronograma(); salvar(); toast('Cronograma recalculado.'); ir('#prazos'); return; }
+    toast('Dados salvos.'); ir('#inicio');
+  };
 };
 
 rotas.frequencia = v => {
@@ -488,7 +522,7 @@ rotas.sobre = v => {
   <div class="card small"><p><b>Estágio TO</b> — diário de estágio supervisionado de Terapia Ocupacional, montado para o CER III de Caicó.</p>
   <p>🔒 <b>Privacidade:</b> nenhum dado sai do aparelho. Não há conta, servidor nem envio pela internet. O app avisa quando o texto parece ter nome, CPF, telefone, endereço ou data de nascimento, mas a responsabilidade pelo sigilo é sua: use só códigos.</p>
   <p>Funciona sem internet depois de aberto uma vez. Para instalar: no Chrome, menu ⋮ › “Adicionar à tela inicial”.</p>
-  <p class="muted">Versão 1</p></div>`;
+  <p class="muted">Versão 2</p></div>`;
 };
 
 /* ---------- início ---------- */
