@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estágio TO</title>
+<meta name="description" content="Diário de estágio de Terapia Ocupacional: diário de campo, horas, usuários em código, prazos e rascunho do relatório. Os dados ficam só no celular.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="lock" class="lock hide"></div>
+<main id="view"></main>
+<nav id="tabs">
+  <a href="#inicio" data-r="inicio"><span>🏠</span>Início</a>
+  <a href="#diario" data-r="diario"><span>📓</span>Diário</a>
+  <a href="#usuarios" data-r="usuarios"><span>👥</span>Usuários</a>
+  <a href="#prazos" data-r="prazos"><span>✅</span>Prazos</a>
+  <a href="#mais" data-r="mais"><span>☰</span>Mais</a>
+</nav>
+<div id="modal" class="modal"></div>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
