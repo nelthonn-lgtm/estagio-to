@@ -9,11 +9,17 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1
 .code{font-family:monospace;word-break:break-all;background:#f1f4f4;padding:8px;border-radius:8px}.row{display:flex;gap:8px;flex-wrap:wrap}</style></head>
 <body><main>
 <h2>🔑 Autorizações do Estágio TO</h2>
-<p class="small muted">Página do administrador. Sem a chave, ela não libera nada. A lista fica só neste aparelho: exporte e guarde no Drive.</p>
+<p class="small muted">Página do administrador. Sem a chave, ela não libera nada. Os pedidos ficam na planilha "Pedidos Estágio TO" do seu Drive.</p>
 
 <div class="card" id="c-chave"></div>
 
-<div class="card"><h3>Novo pedido</h3>
+<div class="card"><h3>Pedidos pendentes</h3>
+<label>Liberar até<input id="p-v" type="date" value="2027-12-31"></label>
+<div id="pend"><p class="small muted">Carregue a chave para ver os pedidos.</p></div>
+<div class="row" style="margin-top:8px"><button class="btn sm ghost" id="atu">Atualizar</button>
+<a class="btn sm ghost" href="https://docs.google.com/spreadsheets/d/1W_OnUFErE8DnHfzUFXOtKJ9WAHUCubGBb8BnEMNnGe4/edit" target="_blank" rel="noopener">Abrir planilha</a></div></div>
+
+<details class="card"><summary><b>Pedido que chegou só pelo WhatsApp</b></summary>
 <label>Cole aqui a mensagem que chegou no WhatsApp<textarea id="msg" rows="6" placeholder="Olá! Peço autorização para usar o app Estágio TO..."></textarea></label>
 <div class="row"><button class="btn sm ghost" id="ler">Ler a mensagem</button></div>
 <label>Nome<input id="f-n"></label><label>Telefone<input id="f-t" type="tel"></label>
@@ -21,28 +27,30 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1
 <label>Código do pedido<input id="f-id" style="text-transform:uppercase"></label>
 <label>Válido até<input id="f-v" type="date" value="2027-12-31"></label>
 <button class="btn big" id="gerar">Gerar código de acesso</button>
-<div id="saida"></div></div>
+<div id="saida"></div></details>
 
 <div class="card"><h3>Pessoas autorizadas</h3><div id="lista"></div>
 <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="csv">Exportar planilha (.csv)</button>
 <a class="btn sm ghost" href="https://drive.google.com/drive/folders/1lTzjNXTGSLr6dxPK5rB0vWxilptb1Rfq" target="_blank" rel="noopener">Abrir pasta do Drive</a></div>
-<p class="small muted">Para retirar o acesso de alguém, não renove: o código para de funcionar na data de validade. Se a pessoa pedir exclusão dos dados, toque em Excluir e apague a conversa.</p></div>
+<p class="small muted">Para retirar o acesso de alguém, não renove: o código para de funcionar na data de validade. Se a pessoa pedir exclusão dos dados, toque em Excluir, apague a linha dela na planilha e a conversa.</p></div>
 <p class="small"><a href="./">← Voltar ao app</a></p>
 </main>
 <script>
 const $ = s => document.querySelector(s);
+const API = 'https://script.google.com/macros/s/AKfycbyFutdGXxqt6tKV7qrD-m6ttUMFrBZdYHKKKTA-IcWQB5PQ0J5nE0kxpPs3NnSSzJJykA/exec';
 const KL = 'estagioto.admin.lista', KC = 'estagioto.admin.chave';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lista = () => { try { return JSON.parse(localStorage.getItem(KL)) || []; } catch { return []; } };
 const salvaLista = l => localStorage.setItem(KL, JSON.stringify(l));
-let chave = null; // CryptoKey
+let chave = null, token = ''; // CryptoKey e senha do painel (derivada da chave)
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const fone = t => { let d = String(t||'').replace(/\D/g,''); if (d.length === 10 || d.length === 11) d = '55' + d; return d; };
 
 async function carregaChave(jwk, lembrar) {
   chave = await crypto.subtle.importKey('jwk', jwk, {name:'ECDSA', namedCurve:'P-256'}, false, ['sign']);
+  token = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jwk.d)))].map(b => b.toString(16).padStart(2,'0')).join('');
   if (lembrar) localStorage.setItem(KC, JSON.stringify(jwk));
-  telaChave();
+  telaChave(); pendentes();
 }
 function telaChave() {
   const c = $('#c-chave');
@@ -52,7 +60,7 @@ function telaChave() {
     $('#arq').onchange = async e => { try { const o = JSON.parse(await e.target.files[0].text()); await carregaChave(o.jwk || o, $('#lem').checked); } catch { $('#km').textContent = 'Arquivo não reconhecido.'; } };
   } else {
     c.innerHTML = `<h3>✅ Chave carregada</h3><div class="row"><button class="btn sm" id="eu">Liberar ESTE aparelho (para mim)</button><button class="btn sm ghost" id="esq">Esquecer a chave</button></div><p class="small" id="km"></p>`;
-    $('#esq').onclick = () => { localStorage.removeItem(KC); chave = null; telaChave(); };
+    $('#esq').onclick = () => { localStorage.removeItem(KC); chave = null; token = ''; telaChave(); $('#pend').innerHTML = '<p class="small muted">Carregue a chave para ver os pedidos.</p>'; };
     $('#eu').onclick = async () => {
       let a = {}; try { a = JSON.parse(localStorage.getItem('estagioto.acesso')) || {}; } catch {}
       if (!a.id) { $('#km').textContent = 'Abra o app uma vez neste celular (tela de pedido) e volte aqui.'; return; }
@@ -83,6 +91,40 @@ $('#gerar').onclick = async () => {
     <div class="row" style="margin-top:8px"><button class="btn sm" id="cp">Copiar resposta</button>${fone(r.tel) ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${fone(r.tel)}?text=${encodeURIComponent(resp)}">Responder no WhatsApp</a>` : ''}</div>`;
   $('#cp').onclick = () => navigator.clipboard.writeText(resp).then(() => $('#cp').textContent = 'Copiado ✓');
 };
+async function api(dados) {
+  return (await fetch(API, { method: 'POST', body: JSON.stringify(dados) })).json();
+}
+let lendo = false;
+async function pendentes() {
+  if (!chave || lendo) return; lendo = true;
+  const d = $('#pend');
+  try {
+    const r = await api({ acao: 'listar', token });
+    if (!r.ok) throw new Error(r.erro);
+    document.title = (r.pedidos.length ? `(${r.pedidos.length}) ` : '') + 'Estágio TO — Autorizações';
+    d.innerHTML = r.pedidos.length ? r.pedidos.map((x, i) => `<div style="border-bottom:1px solid var(--line,#ddd);padding:8px 0"><b>${esc(x.nome)}</b><br><span class="small">${esc(x.tel)} · ${esc(x.email)}<br>${esc(x.inst)} · ${esc(x.id)}</span>
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-ok="${i}">Aprovar</button><button class="btn sm ghost" data-no="${i}">Recusar</button></div></div>`).join('') : '<p class="small muted">Nenhum pedido pendente.</p>';
+    d.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => decidir(r.pedidos[+b.dataset.ok], true, b));
+    d.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { if (confirm('Recusar este pedido?')) decidir(r.pedidos[+b.dataset.no], false, b); });
+  } catch { d.innerHTML = '<p class="small">Não consegui ler os pedidos. Confira a internet e toque em Atualizar.</p>'; }
+  finally { lendo = false; }
+}
+async function decidir(p, aprovar, botao) {
+  botao.disabled = true;
+  const validade = $('#p-v').value;
+  if (aprovar && !validade) { alert('Escolha a data em "Liberar até".'); botao.disabled = false; return; }
+  try {
+    const codigo = aprovar ? await assinar(p.id, validade.replace(/-/g, '')) : '';
+    const r = await api({ acao: 'decidir', token, id: p.id, status: aprovar ? 'aprovado' : 'recusado', validade, codigo });
+    if (!r.ok) throw new Error(r.erro);
+    if (aprovar) { const l = lista().filter(x => x.id !== p.id); l.unshift({ ...p, validade, codigo, data: new Date().toISOString().slice(0,10) }); salvaLista(l); mostraLista(); }
+    await pendentes();
+  } catch { alert('Não consegui salvar. Tente de novo.'); botao.disabled = false; }
+}
+$('#atu').onclick = () => pendentes();
+setInterval(() => { if (!document.hidden) pendentes(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pendentes(); });
+
 function mostraLista() {
   const l = lista();
   $('#lista').innerHTML = l.length ? `<table><tr><th>Nome</th><th>Contato</th><th>Até</th><th></th></tr>${l.map((x,i) => `<tr><td>${esc(x.nome)}<br><span class="small muted">${esc(x.inst)} · ${esc(x.id)}</span></td><td>${esc(x.tel)}<br>${esc(x.email)}</td><td>${esc((x.validade||'').split('-').reverse().join('/'))}</td><td><button class="btn sm ghost" data-x="${i}">Excluir</button></td></tr>`).join('')}</table>` : '<p class="small muted">Ninguém autorizado ainda.</p>';
