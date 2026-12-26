@@ -65,8 +65,11 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return alertar('Confira o e-mail.');
       if (!$('#ac-c').checked) return alertar('Marque a autorização do aviso de privacidade.');
       const txt = `Olá! Peço autorização para usar o app Estágio TO.\nNome: ${o.nome}\nTelefone: ${o.tel}\nE-mail: ${o.email}\nInstituição/curso: ${o.inst || '-'}\nCódigo do pedido: ${o.id}\nLi o aviso de privacidade e autorizo o uso destes dados para controle de acesso.`;
-      window.open(`https://wa.me/${WHATS}?text=${encodeURIComponent(txt)}`, '_blank');
-      m.textContent = 'Pedido aberto no WhatsApp. Envie a mensagem e aguarde o código.';
+      const url = `https://wa.me/${WHATS}?text=${encodeURIComponent(txt)}`;
+      m.style.color = '';
+      m.innerHTML = `<b>Falta 1 passo:</b> no WhatsApp, toque em <b>Enviar ➤</b>. Se o WhatsApp não abriu, <a href="${url}" target="_blank" rel="noopener"><b>toque aqui</b></a> ou <a href="#" id="ac-cp"><b>copie o pedido</b></a> e mande para (84) 99635-5653.`;
+      const cp = el.querySelector('#ac-cp'); if (cp) cp.onclick = e => { e.preventDefault(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => cp.textContent = 'pedido copiado ✓').catch(() => prompt('Copie o pedido:', txt)); };
+      location.href = url;
       function alertar(t) { m.textContent = t; m.style.color = 'var(--bad,#c0392b)'; }
     };
     $('#ac-a').onclick = async () => {
@@ -74,7 +77,7 @@
       const r = await confere(o.id, c);
       if (r.ok) { o.codigo = c; o.validade = r.validade; o.ativadoEm = new Date().toISOString(); gravar(o); el.remove(); depois && depois(); return; }
       m.style.color = 'var(--bad,#c0392b)';
-      m.textContent = r.motivo === 'vencido' ? `Este código venceu em ${fmt(r.validade)}.` : r.motivo === 'formato' ? 'O código deve começar com ETO- e vir inteiro.' : 'Código não confere com este aparelho. Ele vale só para o código do pedido ' + o.id + '.';
+      m.textContent = c.toUpperCase() === o.id ? 'Esse é o código do PEDIDO. Cole o código de ATIVAÇÃO que você recebeu no WhatsApp (longo, começa com ETO-).' : r.motivo === 'vencido' ? `Este código venceu em ${fmt(r.validade)}.` : r.motivo === 'formato' ? 'O código deve começar com ETO- e vir inteiro.' : 'Código não confere com este aparelho. Ele vale só para o código do pedido ' + o.id + '.';
     };
   }
 
