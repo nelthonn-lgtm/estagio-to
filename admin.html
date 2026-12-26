@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Estágio TO — Autorizações</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles.css">
+<style>body{padding:16px 14px 40px}main{max-width:640px;margin:0 auto}label{display:block;margin:8px 0}input,textarea{width:100%;box-sizing:border-box}
+table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1px solid var(--line,#ddd);padding:6px 4px;text-align:left;vertical-align:top}
+.code{font-family:monospace;word-break:break-all;background:#f1f4f4;padding:8px;border-radius:8px}.row{display:flex;gap:8px;flex-wrap:wrap}</style></head>
+<body><main>
+<h2>🔑 Autorizações do Estágio TO</h2>
+<p class="small muted">Página do administrador. Sem a chave, ela não libera nada. A lista fica só neste aparelho: exporte e guarde no Drive.</p>
+
+<div class="card" id="c-chave"></div>
+
+<div class="card"><h3>Novo pedido</h3>
+<label>Cole aqui a mensagem que chegou no WhatsApp<textarea id="msg" rows="6" placeholder="Olá! Peço autorização para usar o app Estágio TO..."></textarea></label>
+<div class="row"><button class="btn sm ghost" id="ler">Ler a mensagem</button></div>
+<label>Nome<input id="f-n"></label><label>Telefone<input id="f-t" type="tel"></label>
+<label>E-mail<input id="f-e" type="email"></label><label>Instituição/curso<input id="f-i"></label>
+<label>Código do pedido<input id="f-id" style="text-transform:uppercase"></label>
+<label>Válido até<input id="f-v" type="date" value="2027-12-31"></label>
+<button class="btn big" id="gerar">Gerar código de acesso</button>
+<div id="saida"></div></div>
+
+<div class="card"><h3>Pessoas autorizadas</h3><div id="lista"></div>
+<div class="row" style="margin-top:10px"><button class="btn sm ghost" id="csv">Exportar planilha (.csv)</button>
+<a class="btn sm ghost" href="https://drive.google.com/drive/folders/1lTzjNXTGSLr6dxPK5rB0vWxilptb1Rfq" target="_blank" rel="noopener">Abrir pasta do Drive</a></div>
+<p class="small muted">Para retirar o acesso de alguém, não renove: o código para de funcionar na data de validade. Se a pessoa pedir exclusão dos dados, toque em Excluir e apague a conversa.</p></div>
+<p class="small"><a href="./">← Voltar ao app</a></p>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const KL = 'estagioto.admin.lista', KC = 'estagioto.admin.chave';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lista = () => { try { return JSON.parse(localStorage.getItem(KL)) || []; } catch { return []; } };
+const salvaLista = l => localStorage.setItem(KL, JSON.stringify(l));
+let chave = null; // CryptoKey
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const fone = t => { let d = String(t||'').replace(/\D/g,''); if (d.length === 10 || d.length === 11) d = '55' + d; return d; };
+
+async function carregaChave(jwk, lembrar) {
+  chave = await crypto.subtle.importKey('jwk', jwk, {name:'ECDSA', namedCurve:'P-256'}, false, ['sign']);
+  if (lembrar) localStorage.setItem(KC, JSON.stringify(jwk));
+  telaChave();
+}
+function telaChave() {
+  const c = $('#c-chave');
+  if (!chave) {
+    c.innerHTML = `<h3>1. Carregar a chave</h3><p class="small">Escolha o arquivo <b>CHAVE-ADMIN-estagio-to.json</b> (está na sua pasta do Drive do app).</p>
+      <input type="file" id="arq" accept=".json,application/json"><label style="display:flex;gap:8px"><input type="checkbox" id="lem" style="width:auto" checked> <span class="small">Lembrar neste celular (só use no seu aparelho)</span></label><p class="small" id="km"></p>`;
+    $('#arq').onchange = async e => { try { const o = JSON.parse(await e.target.files[0].text()); await carregaChave(o.jwk || o, $('#lem').checked); } catch { $('#km').textContent = 'Arquivo não reconhecido.'; } };
+  } else {
+    c.innerHTML = `<h3>✅ Chave carregada</h3><div class="row"><button class="btn sm" id="eu">Liberar ESTE aparelho (para mim)</button><button class="btn sm ghost" id="esq">Esquecer a chave</button></div><p class="small" id="km"></p>`;
+    $('#esq').onclick = () => { localStorage.removeItem(KC); chave = null; telaChave(); };
+    $('#eu').onclick = async () => {
+      let a = {}; try { a = JSON.parse(localStorage.getItem('estagioto.acesso')) || {}; } catch {}
+      if (!a.id) { $('#km').textContent = 'Abra o app uma vez neste celular (tela de pedido) e volte aqui.'; return; }
+      const v = '20301231'; a.codigo = await assinar(a.id, v); a.validade = +v; a.nome = a.nome || 'Administrador'; a.ativadoEm = new Date().toISOString();
+      localStorage.setItem('estagioto.acesso', JSON.stringify(a)); $('#km').textContent = 'Este aparelho está liberado até 31/12/2030. Abra o app.';
+    };
+  }
+}
+async function assinar(id, v) {
+  const s = await crypto.subtle.sign({name:'ECDSA', hash:'SHA-256'}, chave, new TextEncoder().encode(`estagioto|${id}|${v}`));
+  return `ETO-${v}-${b64u(s)}`;
+}
+$('#ler').onclick = () => {
+  const t = $('#msg').value, g = r => (t.match(r) || [,''])[1].trim();
+  $('#f-n').value = g(/Nome:\s*(.+)/i); $('#f-t').value = g(/Telefone:\s*(.+)/i); $('#f-e').value = g(/E-?mail:\s*(.+)/i);
+  $('#f-i').value = g(/Institui[çc][ãa]o\/curso:\s*(.+)/i).replace(/^-$/,''); $('#f-id').value = g(/C[óo]digo do pedido:\s*([A-Z0-9]{8})/i).toUpperCase();
+};
+$('#gerar').onclick = async () => {
+  const out = $('#saida');
+  if (!chave) { out.innerHTML = '<p class="small">Carregue a chave primeiro.</p>'; return; }
+  const r = { nome: $('#f-n').value.trim(), tel: $('#f-t').value.trim(), email: $('#f-e').value.trim(), inst: $('#f-i').value.trim(), id: $('#f-id').value.trim().toUpperCase(), validade: $('#f-v').value };
+  if (!/^[A-Z0-9]{8}$/.test(r.id)) { out.innerHTML = '<p class="small">O código do pedido tem 8 letras/números.</p>'; return; }
+  if (!r.nome || !r.validade) { out.innerHTML = '<p class="small">Falta o nome ou a validade.</p>'; return; }
+  const v = r.validade.replace(/-/g,''); r.codigo = await assinar(r.id, v); r.data = new Date().toISOString().slice(0,10);
+  const l = lista().filter(x => x.id !== r.id); l.unshift(r); salvaLista(l); mostraLista();
+  const resp = `Olá, ${r.nome.split(' ')[0]}! Seu acesso ao app Estágio TO foi liberado até ${r.validade.split('-').reverse().join('/')}.\nCole este código na tela do app e toque em "Ativar o app":\n\n${r.codigo}`;
+  out.innerHTML = `<p class="small" style="margin-top:10px"><b>Código gerado:</b></p><div class="code">${r.codigo}</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="cp">Copiar resposta</button>${fone(r.tel) ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${fone(r.tel)}?text=${encodeURIComponent(resp)}">Responder no WhatsApp</a>` : ''}</div>`;
+  $('#cp').onclick = () => navigator.clipboard.writeText(resp).then(() => $('#cp').textContent = 'Copiado ✓');
+};
+function mostraLista() {
+  const l = lista();
+  $('#lista').innerHTML = l.length ? `<table><tr><th>Nome</th><th>Contato</th><th>Até</th><th></th></tr>${l.map((x,i) => `<tr><td>${esc(x.nome)}<br><span class="small muted">${esc(x.inst)} · ${esc(x.id)}</span></td><td>${esc(x.tel)}<br>${esc(x.email)}</td><td>${esc((x.validade||'').split('-').reverse().join('/'))}</td><td><button class="btn sm ghost" data-x="${i}">Excluir</button></td></tr>`).join('')}</table>` : '<p class="small muted">Ninguém autorizado ainda.</p>';
+  document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { if (confirm('Excluir os dados desta pessoa da lista?')) { const l = lista(); l.splice(+b.dataset.x, 1); salvaLista(l); mostraLista(); } });
+}
+$('#csv').onclick = () => {
+  const l = lista(), q = s => `"${String(s ?? '').replace(/"/g,'""')}"`;
+  const csv = '\ufeff' + ['Nome;Telefone;E-mail;Instituição;Código do pedido;Válido até;Autorizado em'].concat(l.map(x => [x.nome,x.tel,x.email,x.inst,x.id,x.validade,x.data].map(q).join(';'))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = `autorizacoes-estagio-to_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+};
+(async () => { try { const j = JSON.parse(localStorage.getItem(KC)); if (j) await carregaChave(j, false); } catch {} telaChave(); mostraLista(); })();
+</script></body></html>

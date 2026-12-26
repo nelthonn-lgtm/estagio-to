@@ -571,9 +571,10 @@ rotas.sobre = v => {
   <div class="card small"><p><b>Estágio TO</b> — diário de estágio supervisionado de Terapia Ocupacional, montado para o CER III de Caicó.</p>
   <p>🔒 <b>Privacidade:</b> nenhum dado sai do aparelho sozinho; as fotos só saem quando você toca em “Pedir análise ao Claude” ou faz um backup. Não há conta, servidor nem envio pela internet. O app avisa quando o texto parece ter nome, CPF, telefone, endereço ou data de nascimento, mas a responsabilidade pelo sigilo é sua: use só códigos.</p>
   <p>Funciona sem internet depois de aberto uma vez. Para instalar: no Chrome, menu ⋮ › “Adicionar à tela inicial”.</p>
-  <p class="muted">Versão 5</p></div>`;
+  <p class="muted">Versão 6${window.Acesso && Acesso.info() ? ` · acesso liberado para ${esc(Acesso.info().nome || '')} até ${Acesso.info().validade}` : ''}</p></div>`;
 };
 
 /* ---------- início ---------- */
 if ('serviceWorker' in navigator && !DEMO) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-window.addEventListener('DOMContentLoaded', () => { if (S.pin) travar(); else render(); });
+const iniciar = () => { if (S.pin) travar(); else render(); };
+window.addEventListener('DOMContentLoaded', async () => { if (!DEMO && window.Acesso && !(await Acesso.ok())) return Acesso.mostrar(iniciar); iniciar(); });
