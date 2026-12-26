@@ -78,7 +78,7 @@ function recalcularCronograma() {
   S.tarefas = [...novas, ...S.tarefas.filter(t => t.grupo !== 'Cronograma' && t.grupo !== 'Semanal')];
 }
 function novoEstado() {
-  return { v: 3, cfg: { nome: '', matricula: '', supervisora: '', crefito: '', local: 'CER III Caicó', cargaTotal: '', inicio: INICIO_PADRAO, fim: FIM_PADRAO, horario: '', diasSemana: '2', horasDia: '5' }, entradas: [], usuarios: [], tarefas: tarefasPadrao(), semanas: {}, notas: [], pin: null, criado: Date.now() };
+  return { v: 3, cfg: { nome: '', matricula: '', supervisora: '', crefito: '', local: 'CER III Caicó', cargaTotal: '', inicio: INICIO_PADRAO, fim: FIM_PADRAO, horario: '', diasSemana: '2', horasDia: '5' }, entradas: [], usuarios: [], materiais: [], tarefas: tarefasPadrao(), semanas: {}, notas: [], pin: null, criado: Date.now() };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || novoEstado(); } catch { S = novoEstado(); }
@@ -177,7 +177,7 @@ function render() {
   const f = rotas[rota] || rotas.inicio;
   const base = { inicio: 'inicio', diario: 'diario', entrada: 'diario', semana: 'diario', usuarios: 'usuarios', usuario: 'usuarios', prazos: 'prazos' }[rota] || 'mais';
   $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.r === base));
-  $('#view').innerHTML = ''; $('#view').oninput = null;
+  fecharModal(); $('#view').innerHTML = ''; $('#view').oninput = null;
   f($('#view'), ...args.map(decodeURIComponent));
   window.scrollTo(0, 0);
 }
@@ -216,6 +216,7 @@ rotas.inicio = v => {
   <div class="card"><div class="row between"><h3>Próximos prazos</h3><a href="#prazos" class="small">ver todos</a></div>
     <ul class="list">${pend.map(t => { const d = diasAte(t.data); return `<li><div class="row between gap"><span>${esc(t.titulo)}</span><span class="pill ${d < 0 ? 'bad' : d <= 3 ? 'warn' : ''}">${d < 0 ? 'atrasado' : d === 0 ? 'hoje' : dBR(t.data)}</span></div></li>`; }).join('') || '<li class="muted">Nada pendente.</li>'}</ul>
   </div>
+  <a class="card item row between" href="#materiais"><span>📷 <b>Banco de materiais</b><br><span class="small muted">Foto do material + ideias de intervenção</span></span><span class="pill">${(S.materiais || []).length}</span></a>
   <div class="card small muted">🔒 Os dados ficam só neste celular. Nunca anote nome, iniciais, data de nascimento, endereço, telefone ou foto de usuários: use códigos (Usuário A, B…). Faça backup em <a href="#backup">Mais › Backup</a>.</div>`;
   $('#b-nota').onclick = notaRapida;
 };
@@ -386,6 +387,7 @@ rotas.prazos = v => {
 /* MAIS */
 rotas.mais = v => {
   v.innerHTML = `<h1>Mais</h1><div class="card menu" style="padding:0">
+  <a href="#materiais">📷 Banco de materiais (fotos e ideias)</a>
   <a href="#frequencia">🕒 Frequência (Formulário 1)</a>
   <a href="#relatorio">📄 Rascunho do relatório final</a>
   <a href="#guia">📚 Guia do estágio no CER III</a>
@@ -459,7 +461,7 @@ function montarRelatorio(caso) {
   const sec = [];
   sec.push(['1. Capa', `UNIFAVENI — Terapia Ocupacional — Estágio Supervisionado II\n${c.nome || '[nome]'} · matrícula ${c.matricula || '[matrícula]'}\nSupervisora de campo: ${c.supervisora || '[nome]'} ${c.crefito ? '(CREFITO ' + c.crefito + ')' : ''}\nLocal: ${c.local} · Período: ${ents.length ? dBR(ents[0].data) + ' a ' + dBR(ents[ents.length - 1].data) : '[período]'}`]);
   sec.push(['2. Apresentação do campo', `[Descreva com suas palavras] O CER III de Caicó, serviço de reabilitação da Rede de Cuidados à Pessoa com Deficiência (Portaria GM/MS 1.526/2023), nas modalidades física, intelectual e auditiva. Equipe, fluxo de acolhimento, referência e contrarreferência.\nModalidades em que atuei: ${mods || '—'}.`]);
-  sec.push(['3. Atividades desenvolvidas', `Foram ${ents.filter(contaHora).length} dias de campo, ${fmtH(totalHoras())} no total. Atividades: ${atvs || '—'}.\n` + ents.map(e => `• ${dBR(e.data)}: ${e.tarefa || (e.atividades || []).join(', ')}`).join('\n')]);
+  sec.push(['3. Atividades desenvolvidas', `Foram ${ents.filter(contaHora).length} dias de campo, ${fmtH(totalHoras())} no total. Atividades: ${atvs || '—'}.\n${(S.materiais || []).length ? 'Recursos e materiais usados: ' + S.materiais.map(m => m.nome).join(', ') + '.\n' : ''}` + ents.map(e => `• ${dBR(e.data)}: ${e.tarefa || (e.atividades || []).join(', ')}`).join('\n')]);
   sec.push(['4. Raciocínio terapêutico-ocupacional', u ? `${u.codigo} (${[u.faixa, u.modalidade].filter(Boolean).join(', ')}). ${u.condicao}\nPerfil ocupacional: ${u.perfil || '—'}\nObjetivos: ${u.objetivos || '—'}\nPlano: ${u.plano || '—'}\nEvoluções:\n${(u.evolucoes || []).sort((a, b) => a.data.localeCompare(b.data)).map(e => `• ${dBR(e.data)}: ${e.texto}`).join('\n') || '—'}\n[Percorra: perfil → análise do desempenho → objetivos → plano → intervenção → reavaliação (AOTA), usando a CIF para funcionalidade e fatores ambientais.]` : '[Escolha um usuário acima para trazer o estudo de caso.]']);
   sec.push(['5. Ética e registro', junta('etica').map(t => '• ' + t).join('\n') || '[Sigilo, limites do estagiário, registro em prontuário e visto da supervisora.]']);
   sec.push(['6. Relação com o curso', junta('curso').map(t => '• ' + t).join('\n') || '[Dois ou três conteúdos do 6º período que sustentaram a prática.]']);
@@ -491,6 +493,7 @@ const GUIA = [
   ['O que observar — modalidade intelectual', `<ul><li>Desenvolvimento neuropsicomotor e o brincar como ocupação</li><li>Processamento sensorial e regulação do comportamento nas atividades</li><li>Autonomia em AVD conforme a idade; participação escolar</li><li>Estrutura da sessão: rotina, pistas visuais, graduação da atividade</li><li>Orientação à família e articulação com a escola</li></ul>`],
   ['O que observar — modalidade auditiva', `<ul><li>Como a perda auditiva afeta a participação em casa, escola e trabalho</li><li>Comunicação durante a atividade e adaptações do ambiente</li><li>Desenvolvimento infantil e brincar em crianças com deficiência auditiva</li><li>Interface com a fonoaudiologia; pergunte à supervisora qual é o papel da TO nessa modalidade no CER</li></ul>`],
   ['Raciocínio terapêutico-ocupacional (AOTA)', `<p><b>Avaliação</b> (perfil ocupacional + análise do desempenho) → <b>objetivos</b> ocupacionais → <b>plano</b> → <b>intervenção</b> → <b>reavaliação</b> e resultados. Use a <b>CIF</b> para descrever funções (b), estruturas (s), atividades e participação (d) e fatores ambientais (e), marcando barreiras e facilitadores.</p>`],
+  ['Fotos de materiais', `<ul><li>Só material e ambiente: nenhum rosto, corpo, prontuário ou documento</li><li>Peça autorização ao CER antes de fotografar</li><li>As fotos ficam no celular, sem localização, e vão no backup com senha</li><li>Vídeos ficam fora do app: salve em Downloads e envie para a pasta do Drive</li></ul>`],
   ['Ética e sigilo', `<ul><li>Nada que identifique usuários no app, no relatório ou em fotos</li><li>O que a supervisora decidiu é registro dela; o que você pensou é seu</li><li>Evolução e plano só valem com o visto da supervisora</li><li>Código de Ética da TO (Res. COFFITO 425/2013) e Res. COFFITO 415/2012 sobre registro</li></ul>`],
   ['Carga horária e regras', `<p>Lei 11.788/2008, art. 10, II: no ensino superior, até 6 h por dia e 30 h por semana (até 40 h em cursos que alternam teoria e prática, se o projeto pedagógico previr — confirmar com a coordenação). No fim, toda a documentação vai num <b>único PDF</b>, na ordem do checklist da aba Prazos.</p>`],
 ];
@@ -508,9 +511,10 @@ async function cifrar(obj, senha) { const salt = crypto.getRandomValues(new Uint
 async function decifrar(pac, senha) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(pac.iv) }, await chave(senha, unb64(pac.salt)), unb64(pac.data)); return JSON.parse(new TextDecoder().decode(pt)); }
 rotas.backup = v => {
   v.innerHTML = `<div class="top"><a class="back" href="#mais">‹</a><h1>Backup</h1></div>
-  <div class="card"><h3>Fazer backup</h3><p class="small muted">Gera um arquivo protegido por senha (AES-256). Guarde no seu Drive. Sem a senha, ninguém abre — nem você: anote-a.</p>
+  <div class="card"><h3>Fazer backup</h3><p class="small muted">Gera um arquivo protegido por senha (AES-256), com registros e fotos. Guarde na pasta de backups do Drive. Sem a senha, ninguém abre — nem você: anote-a.</p>
   <label>Senha do backup <small>(mínimo 6 caracteres)</small></label><input type="password" id="bk-s" autocomplete="new-password">
   <button class="btn" id="bk-g" style="margin-top:10px">Baixar backup</button>
+  <a class="btn sm ghost" href="${DRIVE_BACKUPS}" target="_blank" rel="noopener" style="margin-top:8px">📁 Abrir pasta de backups no Drive</a>
   <p class="small muted">Último backup: ${S.ultimoBackup ? new Date(S.ultimoBackup).toLocaleString('pt-BR') : 'nunca'}</p></div>
   <div class="card"><h3>Restaurar</h3><p class="small muted">Substitui tudo o que está neste aparelho pelo conteúdo do backup.</p>
   <input type="file" id="bk-f" accept=".json,application/json"><label>Senha do backup</label><input type="password" id="bk-s2">
@@ -518,19 +522,21 @@ rotas.backup = v => {
   <div class="card"><h3>Apagar tudo</h3><p class="small muted">Use ao fim do estágio, depois de entregar o PDF e guardar o backup.</p><button class="btn danger" id="bk-x">Apagar todos os dados deste aparelho</button></div>`;
   $('#bk-g').onclick = async () => {
     const s = $('#bk-s').value; if (s.length < 6) return toast('Senha com pelo menos 6 caracteres.');
-    const pac = await cifrar({ ...S, pin: null }, s);
+    toast('Preparando backup…'); let fotos = {}; try { fotos = await fotosParaBackup(); } catch {}
+    const pac = await cifrar({ ...S, pin: null, __fotos: fotos }, s);
     const blob = new Blob([JSON.stringify(pac)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `estagio-to-backup-${hoje()}.json`; document.body.appendChild(a); a.click(); a.remove();
-    S.ultimoBackup = Date.now(); salvar(); toast('Backup gerado.'); $('#bk-s').value = '';
+    S.ultimoBackup = Date.now(); salvar(); toast('Backup gerado em Downloads. Envie para a pasta de backups do Drive.', 6000); $('#bk-s').value = '';
   };
   $('#bk-r').onclick = async () => {
     const f = $('#bk-f').files[0]; if (!f) return toast('Escolha o arquivo.');
     try { const pac = JSON.parse(await f.text()); if (pac.app !== 'estagio-to') throw new Error('arquivo'); const dados = await decifrar(pac, $('#bk-s2').value);
       if (!(await confirmar('Substituir os dados deste aparelho pelo backup?', 'Restaurar'))) return;
-      const pin = S.pin; S = dados; S.pin = pin; salvar(); toast('Backup restaurado.'); ir('#inicio');
+      const fotos = dados.__fotos; delete dados.__fotos; try { await restaurarFotos(fotos); } catch { toast('As fotos não puderam ser restauradas.'); }
+      const pin = S.pin; S = dados; S.pin = pin; if (!Array.isArray(S.materiais)) S.materiais = []; salvar(); toast('Backup restaurado.'); ir('#inicio');
     } catch (e) { toast(e.message === 'arquivo' ? 'Esse arquivo não é um backup deste app.' : 'Senha errada ou arquivo corrompido.'); }
   };
-  $('#bk-x').onclick = async () => { if (await confirmar('Apagar <b>todos</b> os registros, usuários e prazos deste aparelho? Só um backup traz de volta.', 'Apagar tudo', true)) { localStorage.removeItem(KEY); S = novoEstado(); salvar(); ir('#inicio'); toast('Dados apagados.'); } };
+  $('#bk-x').onclick = async () => { if (await confirmar('Apagar <b>todos</b> os registros, usuários e prazos deste aparelho? Só um backup traz de volta.', 'Apagar tudo', true)) { localStorage.removeItem(KEY); try { await FotoDB.clear(); } catch {} S = novoEstado(); salvar(); ir('#inicio'); toast('Dados apagados.'); } };
 };
 
 /* PIN */
@@ -552,18 +558,18 @@ function travar() {
   l.innerHTML = `<div style="font-size:2.4rem">🔒</div><h2>Estágio TO</h2><p class="muted">Digite seu PIN</p><input id="lk" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><p class="small" id="lk-m"></p><a href="#" id="lk-esq" class="small" style="margin-top:20px">Esqueci o PIN</a>`;
   const inp = $('#lk'); setTimeout(() => inp.focus(), 50);
   inp.oninput = async () => { if (inp.value.length >= 4 && await hashPin(inp.value, S.pin.salt) === S.pin.hash) { travado = false; l.classList.add('hide'); l.innerHTML = ''; render(); } else if (inp.value.length >= 8) { $('#lk-m').textContent = 'PIN incorreto.'; inp.value = ''; } };
-  $('#lk-esq').onclick = async e => { e.preventDefault(); l.classList.add('hide'); if (await confirmar('Sem o PIN, a única saída é <b>apagar todos os dados</b> deste aparelho e restaurar um backup depois. Apagar agora?', 'Apagar e recomeçar', true)) { localStorage.removeItem(KEY); S = novoEstado(); salvar(); travado = false; l.innerHTML = ''; render(); } else l.classList.remove('hide'); };
+  $('#lk-esq').onclick = async e => { e.preventDefault(); l.classList.add('hide'); if (await confirmar('Sem o PIN, a única saída é <b>apagar todos os dados</b> deste aparelho e restaurar um backup depois. Apagar agora?', 'Apagar e recomeçar', true)) { localStorage.removeItem(KEY); try { await FotoDB.clear(); } catch {} S = novoEstado(); salvar(); travado = false; l.innerHTML = ''; render(); } else l.classList.remove('hide'); };
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saiuEm = Date.now(); else if (S.pin && !travado && saiuEm && Date.now() - saiuEm > 5 * 60e3) travar(); });
 
 rotas.sobre = v => {
   v.innerHTML = `<div class="top"><a class="back" href="#mais">‹</a><h1>Sobre</h1></div>
   <div class="card small"><p><b>Estágio TO</b> — diário de estágio supervisionado de Terapia Ocupacional, montado para o CER III de Caicó.</p>
-  <p>🔒 <b>Privacidade:</b> nenhum dado sai do aparelho. Não há conta, servidor nem envio pela internet. O app avisa quando o texto parece ter nome, CPF, telefone, endereço ou data de nascimento, mas a responsabilidade pelo sigilo é sua: use só códigos.</p>
+  <p>🔒 <b>Privacidade:</b> nenhum dado sai do aparelho sozinho; as fotos só saem quando você toca em “Pedir análise ao Claude” ou faz um backup. Não há conta, servidor nem envio pela internet. O app avisa quando o texto parece ter nome, CPF, telefone, endereço ou data de nascimento, mas a responsabilidade pelo sigilo é sua: use só códigos.</p>
   <p>Funciona sem internet depois de aberto uma vez. Para instalar: no Chrome, menu ⋮ › “Adicionar à tela inicial”.</p>
-  <p class="muted">Versão 3</p></div>`;
+  <p class="muted">Versão 4</p></div>`;
 };
 
 /* ---------- início ---------- */
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-if (S.pin) travar(); else render();
+window.addEventListener('DOMContentLoaded', () => { if (S.pin) travar(); else render(); });
