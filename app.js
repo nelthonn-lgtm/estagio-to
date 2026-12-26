@@ -1,7 +1,8 @@
 /* Estágio TO — diário de estágio de Terapia Ocupacional (CER III Caicó)
    App independente. Dados só no aparelho (localStorage 'estagioto.v1'). */
 'use strict';
-const KEY = 'estagioto.v1';
+const DEMO = /[?&]demo=1/.test(location.search);
+const KEY = DEMO ? 'estagioto.demo' : 'estagioto.v1'; // modo demonstração (guia) usa dados separados
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,6 +90,8 @@ if ((S.v || 1) < 2) {
   recalcularCronograma(); S.v = 2;
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
 }
+if (!Array.isArray(S.tarefas)) S.tarefas = tarefasPadrao();
+if (!S.semanas) S.semanas = {};
 /* Migração v2 → v3: ritmo semanal (dias de campo e horas por dia) */
 if (S.v < 3) {
   if (S.cfg.diasSemana == null) S.cfg.diasSemana = '2';
@@ -394,6 +397,7 @@ rotas.mais = v => {
   <a href="#config">⚙️ Meus dados do estágio</a>
   <a href="#backup">💾 Backup e restauração</a>
   <a href="#seguranca">🔒 PIN de bloqueio</a>
+  <a href="guia.html">📖 Guia de uso (passo a passo)</a>
   <a href="#sobre">ℹ️ Sobre e privacidade</a></div>`;
 };
 
@@ -567,9 +571,9 @@ rotas.sobre = v => {
   <div class="card small"><p><b>Estágio TO</b> — diário de estágio supervisionado de Terapia Ocupacional, montado para o CER III de Caicó.</p>
   <p>🔒 <b>Privacidade:</b> nenhum dado sai do aparelho sozinho; as fotos só saem quando você toca em “Pedir análise ao Claude” ou faz um backup. Não há conta, servidor nem envio pela internet. O app avisa quando o texto parece ter nome, CPF, telefone, endereço ou data de nascimento, mas a responsabilidade pelo sigilo é sua: use só códigos.</p>
   <p>Funciona sem internet depois de aberto uma vez. Para instalar: no Chrome, menu ⋮ › “Adicionar à tela inicial”.</p>
-  <p class="muted">Versão 4</p></div>`;
+  <p class="muted">Versão 5</p></div>`;
 };
 
 /* ---------- início ---------- */
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && !DEMO) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 window.addEventListener('DOMContentLoaded', () => { if (S.pin) travar(); else render(); });

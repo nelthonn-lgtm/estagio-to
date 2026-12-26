@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia do app Estágio TO</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#10201c,#e6efec);--mut:light-dark(#4f5f5a,#9fb1ab);--pri:light-dark(#0f766e,#2dd4bf);--band:light-dark(#0f766e,#0b3b37);--acc:#e11d48;--card:light-dark(#f1f6f4,#15211e);--line:light-dark(#dbe5e1,#24332f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+a{color:var(--pri)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}html{scroll-padding-top:70px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:34px 0 30px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(32px,6vw,50px)}
+.hero p{max-width:60ch;margin:14px 0 0;color:#d9f4ef}
+.link{margin-top:20px;background:#fff;color:#0b3b37;border-radius:14px;padding:14px 16px;font-weight:600;word-break:break-all}
+.link a{color:#0b3b37}
+.copy{margin-top:10px;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#e11d48;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer}
+.hero img{width:100%;max-width:300px;justify-self:center;border-radius:22px;border:6px solid #062a27;box-shadow:0 20px 40px rgba(0,0,0,.3)}
+@media(max-width:700px){.hero .wrap{grid-template-columns:1fr}.hero img{max-width:240px}}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Guia do app Estágio TO</h1>
+      <p>Passo a passo para usar o diário de estágio no celular: instalar, registrar o dia, cadastrar usuários só por código, fotografar materiais e pedir ideias de intervenção, acompanhar prazos, tirar a frequência e montar o rascunho do relatório.</p>
+      <div class="link">Endereço do app: <a href="./">nelthonn-lgtm.github.io/estagio-to</a></div>
+      <button class="copy" id="cp">Copiar o link do app</button> <span id="cpm" style="margin-left:8px"></span>
+    </div>
+    <div class="phone hero-phone" data-s="hero"></div>
+  </div>
+</header>
+
+<style>
+nav.idx{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.idx .scroll{display:flex;gap:6px;padding:10px 18px;max-width:1100px;margin:0 auto;white-space:nowrap}
+nav.idx a{flex:none;text-decoration:none;padding:7px 12px;border-radius:999px;background:var(--card);color:var(--ink);font-size:14px}
+@media(max-width:900px){nav.idx{position:static}}
+</style>
+<nav class="idx"><div class="scroll" id="idx"></div></nav>
+
+<style>
+.step{padding:34px 0;border-bottom:1px solid var(--line)}
+.step .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:30px;align-items:start}
+.step:nth-of-type(even) .wrap{grid-template-columns:minmax(0,330px) minmax(0,1fr)}
+.step:nth-of-type(even) .txt{order:2}
+.num{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--pri);color:var(--bg);font:700 18px "Inter Tight",sans-serif;margin-bottom:10px}
+.step h2{font-size:clamp(24px,4vw,32px);margin-bottom:10px}
+.step ol,.step ul{padding-left:22px;margin:10px 0}
+.step li{margin:6px 0}
+.mk{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--acc);color:#fff;font:700 13px Inter,sans-serif;vertical-align:1px}
+.ex{background:var(--card);border-left:4px solid var(--pri);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:15.5px}
+.ex b{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.warn{background:light-dark(#fff1f3,#3a1018);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:15.5px}
+.shot img{width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.shot figcaption{font-size:13.5px;color:var(--mut);margin-top:8px}
+@media(max-width:760px){.step .wrap,.step:nth-of-type(even) .wrap{grid-template-columns:1fr}.step:nth-of-type(even) .txt{order:0}.shot{max-width:340px}}
+</style>
+
+<style>
+.phone{position:relative;width:100%;max-width:340px;height:640px;border-radius:26px;border:8px solid #0b1f1c;background:#f5f7f6;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.phone iframe{width:100%;height:100%;border:0;display:block}
+.phone .ld{position:absolute;inset:0;display:grid;place-items:center;color:#5d6b67;font-size:14px}
+.hero-phone{justify-self:center;max-width:300px;height:600px}
+@media(max-width:700px){.hero-phone{max-width:260px;height:520px}}
+</style>
+<main id="steps">
+
+<section class="step" id="instalar"><div class="wrap"><div class="txt">
+  <span class="num">1</span><h2>Instalar no celular Android</h2>
+  <ol>
+    <li>Abra o link do app no <b>Chrome</b>. Se vier pelo WhatsApp, toque em ⋮ › <b>Abrir no Chrome</b>.</li>
+    <li>Toque no menu <b>⋮</b> (canto de cima, à direita).</li>
+    <li>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b> e confirme.</li>
+    <li>O ícone verde e roxo <b>Estágio TO</b> aparece na tela inicial, separado do app do TAF.</li>
+  </ol>
+  <div class="ex"><b>Bom saber</b>Depois de aberto uma vez, funciona sem internet. Tudo o que você anotar fica só no celular: não existe conta nem servidor. Backups, fotos e vídeos vão para a pasta do Drive <b>01_APP ESTÁGIO TO – CER III</b>, dentro da pasta do curso, separada das disciplinas.</div>
+</div><figure class="shot"><div class="phone" data-s="instalar"></div><figcaption>Depois de instalado, tudo fica a um toque: as abas Início, Diário, Usuários, Prazos e Mais.</figcaption></figure></div></section>
+
+<section class="step" id="dados"><div class="wrap"><div class="txt">
+  <span class="num">2</span><h2>Preencher seus dados e o ritmo do estágio</h2>
+  <p>Vá em <b>Mais › Meus dados do estágio</b>. Isso vai para a frequência e para o relatório.</p>
+  <ol>
+    <li><span class="mk">1</span> <b>Carga horária total</b>: o número de horas do Estágio II (confira no AVA ou no Plano Geral).</li>
+    <li><span class="mk">2</span> <b>Dias de campo por semana</b> e <b>horas por dia</b>.</li>
+    <li><span class="mk">3</span> O app calcula quando as horas acabam. Toque em <b>Usar … como fim do campo</b> e depois em <b>Salvar</b>. Ele pergunta se quer recalcular os prazos: confirme.</li>
+  </ol>
+  <div class="ex"><b>Exemplo</b>Carga de 120 h, 2 dias × 5 h por semana: são 10 h por semana. Começando em 01/02, o término previsto fica no fim de abril, já contando a semana do Carnaval.</div>
+  <p>Em <b>Horário habitual</b>, escreva algo como <i>07:00 às 12:00</i>: todo registro novo já vem com esse horário.</p>
+</div><figure class="shot"><div class="phone" data-s="dados"></div><figcaption>As telas do guia são o próprio app, com dados de exemplo separados dos seus.</figcaption></figure></div></section>
+
+<section class="step" id="inicio"><div class="wrap"><div class="txt">
+  <span class="num">3</span><h2>A tela inicial todo dia</h2>
+  <ul>
+    <li><span class="mk">A</span> <b>Registrar o dia de hoje</b>: abre o diário de campo do dia.</li>
+    <li><span class="mk">B</span> <b>Anotação rápida</b>: para não esquecer algo no meio do atendimento.</li>
+    <li>O quadro <b>Horas</b> mostra o total feito, as horas da semana, o ritmo e a data prevista de término.</li>
+    <li>Avisos em amarelo aparecem se passar de 6 h no dia ou 30 h na semana, se o ritmo não fechar até o fim do campo ou se passar da validade do seguro (12/05/2027).</li>
+  </ul>
+</div><figure class="shot"><div class="phone" data-s="inicio"></div><figcaption>Abaixo das horas aparecem os próximos prazos.</figcaption></figure></div></section>
+
+<section class="step" id="nota"><div class="wrap"><div class="txt">
+  <span class="num">4</span><h2>Anotação rápida durante o estágio</h2>
+  <ol>
+    <li>Na tela inicial, toque em <b>Anotação rápida</b>.</li>
+    <li><span class="mk">1</span> Escolha o usuário, se for o caso (sempre pelo código).</li>
+    <li><span class="mk">2</span> Escreva uma ou duas linhas.</li>
+    <li><span class="mk">3</span> Toque em <b>Salvar</b>.</li>
+  </ol>
+  <div class="ex"><b>Exemplo</b>“Usuário B fez a transferência cadeira-tablado com apoio mínimo.”</div>
+  <p>À noite, ao registrar o dia, as anotações aparecem e um botão copia todas para o campo “O que observei / fiz”.</p>
+</div><figure class="shot"><div class="phone" data-s="nota"></div><figcaption>Leva menos de 30 segundos.</figcaption></figure></div></section>
+
+<section class="step" id="registro"><div class="wrap"><div class="txt">
+  <span class="num">5</span><h2>Registrar o dia (diário de campo)</h2>
+  <ol>
+    <li><span class="mk">1</span> <b>Tipo de dia</b>: <i>Campo no CER</i> conta horas; <i>Documentação e fichamento</i> fica no diário, mas não entra na frequência.</li>
+    <li><span class="mk">2</span> Confira <b>início e fim</b>. A duração aparece embaixo.</li>
+    <li><span class="mk">3</span> Toque na <b>modalidade</b> (física, intelectual, auditiva ou geral) e nas <b>atividades</b> do dia.</li>
+    <li><span class="mk">4</span> Marque os <b>usuários atendidos</b>, pelo código. Se for alguém novo, toque em <i>cadastrar novo usuário</i>.</li>
+    <li><span class="mk">5</span> Escreva a <b>tarefa do Formulário 1</b> em uma linha: ela vai direto para a frequência.</li>
+  </ol>
+  <div class="ex"><b>Exemplo de tarefa</b>“Observação e auxílio em atendimento individual — modalidade intelectual.”</div>
+</div><figure class="shot"><div class="phone" data-s="registro"></div><figcaption>Parte de cima do registro.</figcaption></figure></div></section>
+
+<section class="step" id="campos"><div class="wrap"><div class="txt">
+  <span class="num">6</span><h2>Os campos do diário</h2>
+  <p>São os mesmos do modelo de diário que está no seu Drive. Escreva no mesmo dia, em 10 a 15 minutos. Nada é obrigatório: preencha o que aconteceu.</p>
+  <ul>
+    <li><span class="mk">1</span> <b>O que observei / fiz</b>: fatos, sem interpretação.</li>
+    <li><span class="mk">2</span> <b>Perfil ocupacional (AOTA)</b>: o que importa para o usuário e a família.</li>
+    <li>Depois: análise do desempenho, CIF, objetivos e plano <i>da supervisora</i>, intervenção e reavaliação, ética e sigilo, relação com o curso, dúvida para a supervisora e a sua reflexão pessoal.</li>
+    <li>No fim, marque <b>Visto da supervisora</b> e a data, quando ela validar.</li>
+  </ul>
+  <div class="ex"><b>Exemplo — O que observei / fiz</b>“Usuário A participou de treino de vestir com pistas visuais; vestiu a camiseta com uma pista verbal.”</div>
+</div><figure class="shot"><div class="phone" data-s="campos"></div><figcaption>Role a tela para ver todos os campos e o botão Salvar registro.</figcaption></figure></div></section>
+
+<section class="step" id="sigilo"><div class="wrap"><div class="txt">
+  <span class="num">7</span><h2>O aviso de sigilo</h2>
+  <p>Se o texto parecer ter nome próprio, CPF, telefone, endereço ou data de nascimento, aparece um aviso amarelo <span class="mk">!</span>.</p>
+  <div class="warn">Errado: “Mãe Maria Souza disse que ele tenta em casa.”<br>Certo: “A mãe do Usuário A relata que ele tenta em casa.”</div>
+  <p>O aviso ajuda, mas não pega tudo: a regra é nunca escrever nome, iniciais, nascimento, endereço, telefone ou foto de usuários.</p>
+</div><figure class="shot"><div class="phone" data-s="sigilo"></div><figcaption>O aviso some quando o texto é corrigido.</figcaption></figure></div></section>
+
+<section class="step" id="usuarios"><div class="wrap"><div class="txt">
+  <span class="num">8</span><h2>Usuários por código</h2>
+  <ol>
+    <li>Na aba <b>Usuários</b>, toque em <span class="mk">+</span> <b>Novo</b>.</li>
+    <li>O código já vem pronto (Usuário A, B, C…). Escolha a faixa etária e a modalidade.</li>
+    <li>Em <b>Condição geral</b>, escreva só o quadro clínico, sem nada que identifique.</li>
+  </ol>
+  <div class="ex"><b>Exemplo</b>Usuário B · 60 anos ou mais · Física · “Hemiparesia à direita após AVC.”</div>
+</div><figure class="shot"><div class="phone" data-s="usuarios"></div><figcaption>Cada usuário mostra quantos registros do diário tem.</figcaption></figure></div></section>
+
+<section class="step" id="caso"><div class="wrap"><div class="txt">
+  <span class="num">9</span><h2>Estudo de caso e evoluções</h2>
+  <ol>
+    <li>Toque no usuário para abrir a ficha dele.</li>
+    <li><span class="mk">1</span> Preencha perfil ocupacional, objetivos e plano (os dois últimos são da supervisora) e toque em <b>Salvar estudo</b>.</li>
+    <li><span class="mk">2</span> Em <b>+ Evolução</b>, registre cada sessão no formato S-O-A-P e marque o visto quando ela validar.</li>
+  </ol>
+  <div class="ex"><b>Exemplo de evolução</b>S: mãe relata que tenta sozinho em casa. O: vestiu camiseta com pista verbal. A: evolução na sequência. P: retirar uma pista na próxima sessão.</div>
+  <p>Esse estudo vira a seção de raciocínio terapêutico do relatório final.</p>
+</div><figure class="shot"><div class="phone" data-s="caso"></div><figcaption>O prontuário oficial continua sendo o do CER.</figcaption></figure></div></section>
+
+<section class="step" id="semana"><div class="wrap"><div class="txt">
+  <span class="num">10</span><h2>Fechamento da semana</h2>
+  <ol>
+    <li>Na aba <b>Diário</b>, cada semana mostra o total de horas e o botão <span class="mk">!</span> <b>Fazer fechamento da semana</b>.</li>
+    <li>Responda às cinco linhas: o que aprendi, o que me surpreendeu, uma situação de raciocínio, uma dúvida ética e o que levo para a próxima semana.</li>
+  </ol>
+  <div class="ex"><b>Exemplo — O que aprendi</b>“Graduar a atividade em etapas pequenas deixa o usuário fazer sozinho mais cedo.”</div>
+</div><figure class="shot"><div class="phone" data-s="semana"></div><figcaption>Dias de documentação aparecem com a etiqueta “documentação”.</figcaption></figure></div></section>
+
+<section class="step" id="prazos"><div class="wrap"><div class="txt">
+  <span class="num">11</span><h2>Prazos e checklist do PDF</h2>
+  <ul>
+    <li><b>Cronograma</b>: visita ao CER, assinaturas, início do campo, Carnaval, Formulário 02, relatório e envio do PDF, com as datas calculadas pelo seu período.</li>
+    <li><b>Semanal</b>: a rubrica do Formulário 1 toda sexta.</li>
+    <li><b>PDF único</b>: as 12 peças na ordem, para conferir antes de enviar.</li>
+    <li>Toque no quadradinho <span class="mk">✓</span> para marcar como feito. Use <b>+ Tarefa</b> para criar as suas.</li>
+  </ul>
+</div><figure class="shot"><div class="phone" data-s="prazos"></div><figcaption>Prazos atrasados ficam em vermelho; os dos próximos 3 dias, em amarelo.</figcaption></figure></div></section>
+
+<section class="step" id="materiais"><div class="wrap"><div class="txt">
+  <span class="num">12</span><h2>Banco de materiais: foto do material</h2>
+  <p>Em <b>Mais › Banco de materiais</b> (ou no atalho da tela inicial):</p>
+  <ol>
+    <li><span class="mk">1</span> <b>Novo material (tirar foto)</b>.</li>
+    <li>Na ficha, <b>Tirar foto</b> abre a câmera; <b>Da galeria</b> usa uma foto que já existe. Até 6 fotos por material.</li>
+    <li>Na primeira vez, o app mostra as regras: só material e ambiente, nenhuma pessoa, e autorização do CER. Marque que entendeu.</li>
+    <li>Escolha o <b>tipo de material</b> e marque modalidade e objetivos.</li>
+  </ol>
+  <div class="ex"><b>Exemplo</b>Tipo: Pregadores de roupa · Nome: “Pregadores coloridos da sala 2” · Objetivos: preensão e pinça, coordenação motora fina.</div>
+  <p>A foto fica só no celular, sem a localização. O botão ⬇ em cada foto salva uma cópia no celular, para enviar à pasta do Drive.</p>
+</div><figure class="shot"><div class="phone" data-s="materiais"></div><figcaption>A foto do exemplo é uma ilustração.</figcaption></figure></div></section>
+
+<section class="step" id="analise"><div class="wrap"><div class="txt">
+  <span class="num">13</span><h2>Ideias do catálogo e análise pelo Claude</h2>
+  <ol>
+    <li>Ao escolher o tipo, aparecem as <b>Ideias do catálogo</b>: objetivos, atividades, como graduar e cuidados. Funciona sem internet. Toque em <b>Usar estas ideias na ficha</b>.</li>
+    <li><span class="mk">1</span> <b>Pedir análise ao Claude</b>: o Android abre a lista de compartilhar. Escolha o <b>Claude</b>. Vão as fotos e uma pergunta pronta (intervenções por modalidade, graduação, CIF, cuidados e uma frase para o diário).</li>
+    <li>Se a pergunta não aparecer no Claude, cole: ela já foi copiada.</li>
+    <li><span class="mk">2</span> Copie a resposta do Claude e cole em <b>Análise / ideias de intervenção</b>. Toque em <b>Salvar material</b>.</li>
+  </ol>
+  <div class="warn">São sugestões para discutir com a supervisora antes de usar com qualquer usuário.</div>
+</div><figure class="shot"><div class="phone" data-s="analise"></div><figcaption>O catálogo tem 18 materiais comuns em reabilitação.</figcaption></figure></div></section>
+
+<section class="step" id="video"><div class="wrap"><div class="txt">
+  <span class="num">14</span><h2>Vídeo do material</h2>
+  <ol>
+    <li>Na ficha, toque em <span class="mk">3</span> <b>Gravar vídeo agora</b>. A câmera abre em modo vídeo.</li>
+    <li>Ao terminar, o vídeo é salvo em <b>Downloads</b> com o nome do material e a data, e a referência é preenchida na ficha.</li>
+    <li>Envie o vídeo para a pasta do Drive <b>2_FOTOS E VÍDEOS DE MATERIAIS</b> (botão <b>Abrir pasta do Drive</b>).</li>
+  </ol>
+  <div class="ex"><b>Por que fora do app</b>Vídeo ocupa muita memória e se perde se os dados do Chrome forem limpos. No Drive ele fica seguro, e a ficha diz onde está.</div>
+  <p>A lista do banco mostra a miniatura, os objetivos e se o material já tem análise, fotos e vídeo.</p>
+</div><figure class="shot"><div class="phone" data-s="video"></div><figcaption>Banco de materiais com um material salvo.</figcaption></figure></div></section>
+
+<section class="step" id="frequencia"><div class="wrap"><div class="txt">
+  <span class="num">15</span><h2>Frequência (Formulário 1)</h2>
+  <p>Em <b>Mais › Frequência</b> sai a tabela pronta com data, horário, tarefa e horas, só dos dias de campo.</p>
+  <ul>
+    <li><span class="mk">1</span> <b>Imprimir / PDF</b>: no Chrome, escolha “Salvar como PDF”.</li>
+    <li><span class="mk">2</span> <b>Copiar como texto</b>: para colar no Formulário 1 oficial, que a supervisora rubrica.</li>
+  </ul>
+</div><figure class="shot"><div class="phone" data-s="frequencia"></div><figcaption>O total e o percentual da carga aparecem embaixo.</figcaption></figure></div></section>
+
+<section class="step" id="relatorio"><div class="wrap"><div class="txt">
+  <span class="num">16</span><h2>Rascunho do relatório final</h2>
+  <ol>
+    <li>Em <b>Mais › Rascunho do relatório final</b>, <span class="mk">1</span> escolha o usuário do estudo de caso.</li>
+    <li>O app monta as 9 seções do roteiro (capa, campo, atividades, raciocínio, ética, curso, considerações, referências e fotos) com o que está no diário.</li>
+    <li><span class="mk">2</span> <b>Copiar texto</b> e reescreva com a sua voz, no formato do AVA.</li>
+  </ol>
+  <div class="warn">É matéria-prima, não o texto final. Confira o aviso de sigilo antes de usar.</div>
+</div><figure class="shot"><div class="phone" data-s="relatorio"></div><figcaption>Quanto mais completo o diário, melhor o rascunho.</figcaption></figure></div></section>
+
+<section class="step" id="backup"><div class="wrap"><div class="txt">
+  <span class="num">17</span><h2>Backup e PIN</h2>
+  <ol>
+    <li>Em <b>Mais › Backup</b>, <span class="mk">1</span> crie uma senha (mínimo 6 caracteres) e <span class="mk">2</span> toque em <b>Baixar backup</b>.</li>
+    <li>O arquivo vai para Downloads, com registros e fotos. Envie para a pasta do Drive <b>1_BACKUPS DO APP</b> (botão <b>Abrir pasta de backups no Drive</b>). Faça isso toda sexta, junto com a rubrica.</li>
+    <li>Para voltar os dados (celular novo, por exemplo): <b>Restaurar</b>, escolha o arquivo e digite a senha.</li>
+    <li>Em <b>Mais › PIN de bloqueio</b>, crie um PIN de 4 a 8 dígitos para o app pedir ao abrir.</li>
+  </ol>
+  <div class="warn">Sem a senha do backup, ninguém abre o arquivo, nem você. Esqueceu o PIN? A única saída é apagar e restaurar um backup.</div>
+</div><figure class="shot"><div class="phone" data-s="backup"></div><figcaption>Os dados ficam só no celular: o backup é a cópia de segurança.</figcaption></figure></div></section>
+
+</main>
+
+<style>
+.end{background:var(--band);color:#fff;padding:30px 0}
+.end h2{font-size:28px;margin-bottom:12px}
+.end ol{margin:0;padding-left:22px}.end li{margin:6px 0}
+</style>
+<footer class="end"><div class="wrap">
+  <h2>Rotina de um dia de campo</h2>
+  <ol>
+    <li>Durante o atendimento: anotações rápidas, sempre com código. Material novo? Foto no Banco de materiais (sem pessoas).</li>
+    <li>No mesmo dia: registrar o dia (tipo, horário, modalidade, usuários, tarefa e os campos).</li>
+    <li>Na sexta: rubrica do Formulário 1, fechamento da semana, backup e vídeos enviados para o Drive.</li>
+    <li>No fim do campo: frequência, rascunho do relatório e checklist do PDF único.</li>
+  </ol>
+</div></footer>
+
+<script>
+{
+  const idx = document.getElementById('idx');
+  idx.innerHTML = [...document.querySelectorAll('.step')].map(s => `<a href="#${s.id}">${s.querySelector('.num').textContent}. ${s.querySelector('h2').textContent}</a>`).join('');
+  const url = 'https://nelthonn-lgtm.github.io/estagio-to/';
+  document.getElementById('cp').addEventListener('click', async () => {
+    const m = document.getElementById('cpm');
+    try { await navigator.clipboard.writeText(url); m.textContent = 'Copiado.'; }
+    catch { m.textContent = 'Não deu para copiar aqui; segure o dedo sobre o link e copie.'; }
+  });
+}
+</script>
+<script src="guia.js"></script>
+</body>
+</html>

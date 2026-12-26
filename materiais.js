@@ -72,7 +72,7 @@ const catItem = id => CATALOGO.find(c => c.id === id);
 const FotoDB = (() => {
   let dbp;
   const abrir = () => dbp || (dbp = new Promise((res, rej) => {
-    const r = indexedDB.open('estagioto-fotos', 1);
+    const r = indexedDB.open(DEMO ? 'estagioto-fotos-demo' : 'estagioto-fotos', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('fotos');
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   }));
