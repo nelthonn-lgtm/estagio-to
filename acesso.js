@@ -47,6 +47,7 @@
           <p>Coletamos <b>nome, telefone, e-mail e instituição</b> somente para controlar quem usa o app e para avisar sobre atualizações. Os dados vão pelo seu WhatsApp para o responsável pelo app e ficam com ele (na conversa e numa lista de autorizações); não são vendidos nem repassados. As anotações do estágio que você fizer no app ficam <b>só no seu celular</b>: o responsável não tem acesso a elas. Você pode pedir a correção ou a exclusão dos seus dados a qualquer momento pelo mesmo WhatsApp (Lei 13.709/2018, art. 18).</p></details>
         <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ac-c" style="width:auto;margin-top:4px"> <span class="small">Li o aviso e autorizo o uso desses dados para liberar meu acesso.</span></label>
         <button class="btn big" id="ac-w" style="margin-top:10px">📲 Pedir autorização pelo WhatsApp</button>
+        <p class="small" id="ac-wm" style="margin-top:8px"></p>
         <p class="small muted" style="margin-top:8px">Código do pedido deste aparelho: <b>${a.id}</b></p>
       </div>
       <div class="card"><h3>2. Ativar com o código recebido</h3>
@@ -59,8 +60,8 @@
     const $ = s => el.querySelector(s);
     const salvarCampos = () => { const o = ler(); o.nome = $('#ac-n').value.trim(); o.tel = $('#ac-t').value.trim(); o.email = $('#ac-e').value.trim(); o.inst = $('#ac-i').value.trim(); gravar(o); return o; };
     $('#ac-w').onclick = () => {
-      const o = salvarCampos(), m = $('#ac-m');
-      if (o.nome.split(/\s+/).length < 2) return alertar('Escreva o nome completo.');
+      const o = salvarCampos(), m = $('#ac-wm');
+      if (o.nome.split(/\s+/).length < 2) return alertar('Escreva o nome completo (nome e sobrenome).');
       if (o.tel.replace(/\D/g, '').length < 10) return alertar('Escreva o telefone com DDD.');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return alertar('Confira o e-mail.');
       if (!$('#ac-c').checked) return alertar('Marque a autorização do aviso de privacidade.');
@@ -70,7 +71,7 @@
       m.innerHTML = `<b>Falta 1 passo:</b> no WhatsApp, toque em <b>Enviar ➤</b>. Se o WhatsApp não abriu, <a href="${url}" target="_blank" rel="noopener"><b>toque aqui</b></a> ou <a href="#" id="ac-cp"><b>copie o pedido</b></a> e mande para (84) 99635-5653.`;
       const cp = el.querySelector('#ac-cp'); if (cp) cp.onclick = e => { e.preventDefault(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => cp.textContent = 'pedido copiado ✓').catch(() => prompt('Copie o pedido:', txt)); };
       location.href = url;
-      function alertar(t) { m.textContent = t; m.style.color = 'var(--bad,#c0392b)'; }
+      function alertar(t) { m.textContent = '⚠️ ' + t; m.style.color = 'var(--bad,#c0392b)'; m.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     };
     $('#ac-a').onclick = async () => {
       const o = salvarCampos(), c = $('#ac-k').value.replace(/\s+/g, ''), m = $('#ac-m');
